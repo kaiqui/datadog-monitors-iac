@@ -1,0 +1,40 @@
+[
+  {
+    "name": "[Application][ErrorRate] High 5xx Error Rate - {{service.name}}",
+    "type": "metric alert",
+    "query": "sum(last_5m):sum:trace.web.request.errors{$env,$service} by {service,env}.as_rate() / sum:trace.web.request.hits{$env,$service} by {service,env}.as_rate() * 100 > 5",
+    "message": "## High Error Rate Alert\n\nService **{{service.name}}** error rate is above threshold.\n\n- **Current Error Rate**: {{value}}%\n- **SLO Threshold**: 1% (warn at 2%)\n- **Environment**: {{env.name}}\n\n### Impact\nUsers may be experiencing failures. Escalate promptly.\n\n### Actions\n1. Check APM error traces for root cause\n2. Review application logs for exceptions\n3. Verify downstream service health\n4. Check recent deployments\n5. Consider rollback if recent deploy is the cause\n\n[View Error Traces](https://app.datadoghq.com/apm/services)\n\n@slack-alerts-application @pagerduty-sre-oncall {{#is_recovery}}Error rate for {{service.name}} has recovered below threshold.{{/is_recovery}}",
+    "thresholds": {
+      "warning": 2,
+      "critical": 5,
+      "warning_recovery": 1,
+      "critical_recovery": 3
+    },
+    "notify_no_data": false,
+    "require_full_window": false,
+    "tags": [
+      "category:application",
+      "monitor_type:error_rate",
+      "slo_related:true",
+      "team:platform"
+    ],
+    "priority": 1
+  },
+  {
+    "name": "[Application][ErrorRate] External Dependency Failures - {{service.name}}",
+    "type": "metric alert",
+    "query": "sum(last_5m):sum:trace.http.request.errors{$env,$service,span.kind:client} by {service,resource_name}.as_rate() / sum:trace.http.request.hits{$env,$service,span.kind:client} by {service,resource_name}.as_rate() * 100 > 10",
+    "message": "## External Dependency Failure Alert\n\nService **{{service.name}}** is experiencing high error rate on external calls to **{{resource_name.name}}**.\n\n- **Error Rate**: {{value}}%\n- **Environment**: {{env.name}}\n\n### Actions\n1. Check the status page of the external dependency\n2. Review circuit breaker state\n3. Enable fallback / degraded mode if available\n4. Notify relevant teams\n\n@slack-alerts-application {{#is_recovery}}External dependency errors resolved for {{service.name}} -> {{resource_name.name}}.{{/is_recovery}}",
+    "thresholds": {
+      "warning": 5,
+      "critical": 10
+    },
+    "notify_no_data": false,
+    "tags": [
+      "category:application",
+      "monitor_type:external_dependency",
+      "team:platform"
+    ],
+    "priority": 2
+  }
+]

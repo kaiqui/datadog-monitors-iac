@@ -1,0 +1,52 @@
+[
+  {
+    "name": "[Kubernetes] Node NotReady - {{kube_cluster_name.name}}",
+    "type": "metric alert",
+    "query": "avg(last_5m):avg:kubernetes_state.node.status{$env,status:ready} by {kube_cluster_name,node} < 1",
+    "message": "## Kubernetes Node NotReady\n\nNode **{{node.name}}** in cluster **{{kube_cluster_name.name}}** is in NotReady state.\n\n- **Environment**: {{env.name}}\n- **Cluster**: {{kube_cluster_name.name}}\n\n### Actions\n1. `kubectl describe node {{node.name}}`\n2. Check node conditions and events\n3. Verify kubelet status\n4. Review cloud provider console for instance health\n\n@slack-alerts-kubernetes @pagerduty-sre-oncall {{#is_recovery}}Node {{node.name}} is Ready again.{{/is_recovery}}",
+    "thresholds": {
+      "critical": 1
+    },
+    "notify_no_data": true,
+    "no_data_timeframe": 5,
+    "tags": [
+      "category:kubernetes",
+      "monitor_type:node",
+      "team:sre"
+    ],
+    "priority": 1
+  },
+  {
+    "name": "[Kubernetes] Pod CrashLoopBackOff - {{kube_namespace.name}}/{{pod_name.name}}",
+    "type": "metric alert",
+    "query": "avg(last_5m):avg:kubernetes_state.container.status_report.count.waiting{$env,reason:crashloopbackoff} by {kube_cluster_name,kube_namespace,pod_name} > 0",
+    "message": "## Pod CrashLoopBackOff Detected\n\nPod **{{pod_name.name}}** in namespace **{{kube_namespace.name}}** is in CrashLoopBackOff.\n\n- **Cluster**: {{kube_cluster_name.name}}\n- **Namespace**: {{kube_namespace.name}}\n- **Environment**: {{env.name}}\n\n### Actions\n1. `kubectl logs {{pod_name.name}} -n {{kube_namespace.name}} --previous`\n2. `kubectl describe pod {{pod_name.name}} -n {{kube_namespace.name}}`\n3. Check recent deployments and config changes\n4. Verify resource limits and liveness probes\n\n@slack-alerts-kubernetes {{#is_recovery}}Pod {{pod_name.name}} has recovered.{{/is_recovery}}",
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_no_data": false,
+    "tags": [
+      "category:kubernetes",
+      "monitor_type:pod",
+      "team:sre"
+    ],
+    "priority": 2
+  },
+  {
+    "name": "[Kubernetes] High Pod Restart Count - {{kube_namespace.name}}/{{pod_name.name}}",
+    "type": "metric alert",
+    "query": "change(sum(last_15m),last_5m):avg:kubernetes_state.container.restarts{$env} by {kube_cluster_name,kube_namespace,pod_name} > 5",
+    "message": "## High Pod Restart Count\n\nPod **{{pod_name.name}}** has restarted an abnormal number of times.\n\n- **Restarts (last 15m)**: {{value}}\n- **Namespace**: {{kube_namespace.name}}\n- **Cluster**: {{kube_cluster_name.name}}\n\n### Actions\n1. `kubectl logs {{pod_name.name}} -n {{kube_namespace.name}} --previous`\n2. Check OOM kills: `kubectl describe pod {{pod_name.name}} -n {{kube_namespace.name}}`\n3. Review resource requests/limits\n4. Inspect liveness probe configuration\n\n@slack-alerts-kubernetes {{#is_recovery}}Pod {{pod_name.name}} restart rate has normalized.{{/is_recovery}}",
+    "thresholds": {
+      "warning": 3,
+      "critical": 5
+    },
+    "notify_no_data": false,
+    "tags": [
+      "category:kubernetes",
+      "monitor_type:pod_restarts",
+      "team:sre"
+    ],
+    "priority": 2
+  }
+]

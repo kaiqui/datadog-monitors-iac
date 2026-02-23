@@ -1,0 +1,22 @@
+[
+  {
+    "name": "[Infrastructure][Memory] High Memory Usage - {{host.name}}",
+    "type": "metric alert",
+    "query": "avg(last_5m):avg:system.mem.pct_usable{$env,$service} by {host} * 100 < 10",
+    "message": "## Memory Usage Alert\n\nHost **{{host.name}}** is running low on available memory.\n\n- **Current Available**: {{value}}%\n- **Environment**: {{env.name}}\n- **Service**: {{service.name}}\n\n### Risk\nOOM Kill may occur, causing process termination.\n\n### Actions\n1. Identify memory consumers: `ps aux --sort=-%mem | head -20`\n2. Check for memory leaks in application logs\n3. Consider scaling horizontally if sustained\n\n@slack-alerts-infra {{#is_recovery}}Memory usage has recovered on {{host.name}}.{{/is_recovery}}",
+    "thresholds": {
+      "warning": 25,
+      "critical": 10,
+      "warning_recovery": 30,
+      "critical_recovery": 15
+    },
+    "notify_no_data": false,
+    "require_full_window": false,
+    "tags": [
+      "category:infrastructure",
+      "monitor_type:memory",
+      "team:sre"
+    ],
+    "priority": 2
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "name": "[Infrastructure][CPU] High CPU Usage - {{host.name}}",
+    "type": "metric alert",
+    "query": "avg(last_5m):avg:system.cpu.user{$env,$service} by {host} > 85",
+    "message": "## CPU Usage Alert\n\nHost **{{host.name}}** is experiencing high CPU usage.\n\n- **Current Value**: {{value}}%\n- **Environment**: {{env.name}}\n- **Service**: {{service.name}}\n\n### Actions\n1. Check running processes: `top` or `htop`\n2. Review recent deployments\n3. Escalate if sustained > 10 minutes\n\n@slack-alerts-infra {{#is_recovery}}CPU usage has recovered on {{host.name}}.{{/is_recovery}}",
+    "thresholds": {
+      "warning": 70,
+      "critical": 85,
+      "warning_recovery": 65,
+      "critical_recovery": 80
+    },
+    "notify_no_data": false,
+    "require_full_window": false,
+    "tags": [
+      "category:infrastructure",
+      "monitor_type:cpu",
+      "team:sre"
+    ],
+    "priority": 3
+  }
+]

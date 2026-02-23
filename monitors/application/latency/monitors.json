@@ -1,0 +1,41 @@
+[
+  {
+    "name": "[Application][Latency] High p95 Response Time - {{service.name}}",
+    "type": "metric alert",
+    "query": "avg(last_5m):avg:trace.web.request.duration.by.service.95p{$env,$service} by {service,env} > 2",
+    "message": "## High p95 Latency Alert\n\nService **{{service.name}}** p95 latency is above SLO threshold.\n\n- **p95 Latency**: {{value}}s\n- **SLO Threshold**: 2s\n- **Environment**: {{env.name}}\n\n### Latency is often the first indicator of degradation.\n\n### Actions\n1. Check APM trace flamegraph for slow spans\n2. Review database query times\n3. Verify downstream dependencies\n4. Check for recent deployments or config changes\n5. Analyze resource saturation (CPU/Memory)\n\n[View APM Service](https://app.datadoghq.com/apm/services)\n\n@slack-alerts-application {{#is_recovery}}p95 latency for {{service.name}} has recovered.{{/is_recovery}}",
+    "thresholds": {
+      "warning": 1.5,
+      "critical": 2.0,
+      "warning_recovery": 1.2,
+      "critical_recovery": 1.8
+    },
+    "notify_no_data": false,
+    "require_full_window": false,
+    "evaluation_delay": 60,
+    "tags": [
+      "category:application",
+      "monitor_type:latency",
+      "slo_related:true",
+      "team:platform"
+    ],
+    "priority": 2
+  },
+  {
+    "name": "[Application][Latency] Abnormal Latency Spike - {{service.name}}",
+    "type": "query alert",
+    "query": "avg(last_10m):anomalies(avg:trace.web.request.duration.by.service.95p{$env,$service} by {service}, 'robust', 3, direction='above', alert_window='last_10m', interval=60, count_default_zero='true') >= 1",
+    "message": "## Abnormal Latency Spike Detected\n\nService **{{service.name}}** is showing an anomalous increase in p95 latency compared to historical baseline.\n\n- **Environment**: {{env.name}}\n- **Detection Method**: Anomaly (3σ above historical pattern)\n\n### Actions\n1. Compare with historical patterns in APM\n2. Check for traffic pattern changes\n3. Review deployment history\n4. Investigate downstream dependencies\n\n@slack-alerts-application {{#is_recovery}}Latency anomaly resolved for {{service.name}}.{{/is_recovery}}",
+    "thresholds": {
+      "critical": 1,
+      "warning": 0.5
+    },
+    "notify_no_data": false,
+    "tags": [
+      "category:application",
+      "monitor_type:latency_anomaly",
+      "team:platform"
+    ],
+    "priority": 3
+  }
+]

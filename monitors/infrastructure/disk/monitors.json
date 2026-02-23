@@ -1,0 +1,22 @@
+[
+  {
+    "name": "[Infrastructure][Disk] High Disk Usage - {{host.name}} {{device.name}}",
+    "type": "metric alert",
+    "query": "avg(last_5m):avg:system.disk.in_use{$env,$service} by {host,device} * 100 > 85",
+    "message": "## Disk Usage Alert\n\nHost **{{host.name}}** device **{{device.name}}** is running low on disk space.\n\n- **Current Usage**: {{value}}%\n- **Environment**: {{env.name}}\n- **Service**: {{service.name}}\n\n### Risk\nService unavailability due to disk full condition.\n\n### Actions\n1. Identify large files: `du -sh /* | sort -rh | head -20`\n2. Review and rotate logs\n3. Clean up old artifacts, temp files\n4. Escalate for volume expansion if needed\n\n@slack-alerts-infra @pagerduty-sre-oncall {{#is_recovery}}Disk usage has recovered on {{host.name}} {{device.name}}.{{/is_recovery}}",
+    "thresholds": {
+      "warning": 75,
+      "critical": 85,
+      "warning_recovery": 70,
+      "critical_recovery": 80
+    },
+    "notify_no_data": false,
+    "require_full_window": false,
+    "tags": [
+      "category:infrastructure",
+      "monitor_type:disk",
+      "team:sre"
+    ],
+    "priority": 2
+  }
+]

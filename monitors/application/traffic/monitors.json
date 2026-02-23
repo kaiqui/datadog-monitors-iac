@@ -1,0 +1,37 @@
+[
+  {
+    "name": "[Application][Traffic] Sudden Traffic Drop - {{service.name}}",
+    "type": "query alert",
+    "query": "pct_change(avg(last_10m),last_1h):avg:trace.web.request.hits{$env,$service} by {service,env}.as_rate() < -50",
+    "message": "## Traffic Drop Alert\n\nService **{{service.name}}** experienced a sudden drop in request rate.\n\n- **Drop**: {{value}}% compared to the last hour baseline\n- **Environment**: {{env.name}}\n\n### Possible Causes\n- Upstream failure (load balancer, API gateway, CDN)\n- DNS resolution issue\n- Deployment causing routing failure\n- Upstream client-side issue\n- External incident\n\n### Actions\n1. Check load balancer health and routing rules\n2. Verify DNS resolution\n3. Check API gateway logs\n4. Review recent deployments\n5. Check upstream dependencies and integrations\n\n@slack-alerts-application @pagerduty-sre-oncall {{#is_recovery}}Traffic has recovered for {{service.name}}.{{/is_recovery}}",
+    "thresholds": {
+      "critical": -50,
+      "warning": -30
+    },
+    "notify_no_data": true,
+    "no_data_timeframe": 5,
+    "tags": [
+      "category:application",
+      "monitor_type:traffic",
+      "team:platform"
+    ],
+    "priority": 1
+  },
+  {
+    "name": "[Application][Traffic] Unexpected Traffic Spike - {{service.name}}",
+    "type": "query alert",
+    "query": "pct_change(avg(last_10m),last_1h):avg:trace.web.request.hits{$env,$service} by {service,env}.as_rate() > 200",
+    "message": "## Traffic Spike Alert\n\nService **{{service.name}}** is experiencing an unexpected traffic spike.\n\n- **Increase**: {{value}}% above baseline\n- **Environment**: {{env.name}}\n\n### Possible Causes\n- DDoS or abuse\n- Viral traffic or marketing campaign not communicated\n- Runaway integration / retry storm\n- Feature with unexpected adoption\n\n### Actions\n1. Check WAF and rate limiting rules\n2. Review traffic source breakdown in APM\n3. Validate auto-scaling is responding\n4. Coordinate with product/marketing teams\n5. Monitor error rates and latency\n\n@slack-alerts-application @slack-alerts-security {{#is_recovery}}Traffic spike resolved for {{service.name}}.{{/is_recovery}}",
+    "thresholds": {
+      "warning": 100,
+      "critical": 200
+    },
+    "notify_no_data": false,
+    "tags": [
+      "category:application",
+      "monitor_type:traffic_spike",
+      "team:platform"
+    ],
+    "priority": 2
+  }
+]
