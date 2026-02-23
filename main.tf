@@ -7,13 +7,6 @@ terraform {
       version = "~> 3.0"
     }
   }
-
-  # Recommended: configure backend per environment
-  # backend "s3" {
-  #   bucket = "your-tfstate-bucket"
-  #   key    = "datadog-monitors/${var.environment}/terraform.tfstate"
-  #   region = "us-east-1"
-  # }
 }
 
 provider "datadog" {
@@ -23,24 +16,28 @@ provider "datadog" {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Load monitor definitions from JSON files
+# Descoberta automática de todos os monitors.json no diretório monitors/
+# Funciona para qualquer quantidade de categorias, apps ou serviços.
+#
+# Estrutura esperada (qualquer profundidade):
+#   monitors/
+#     infrastructure/cpu/monitors.json
+#     infrastructure/memory/monitors.json
+#     application/my-service/monitors.json
+#     application/another-service/monitors.json
+#     ...
 # ─────────────────────────────────────────────────────────────────────────────
 
 locals {
-  monitors_base_path = "${path.module}/monitors"
+  # Encontra todos os arquivos monitors.json recursivamente
+  monitor_files = fileset("${path.module}/monitors", "**/monitors.json")
 
-  # Infrastructure monitors
-  cpu_monitors        = jsondecode(file("${local.monitors_base_path}/infrastructure/cpu/monitors.json"))
-  memory_monitors     = jsondecode(file("${local.monitors_base_path}/infrastructure/memory/monitors.json"))
-  disk_monitors       = jsondecode(file("${local.monitors_base_path}/infrastructure/disk/monitors.json"))
-  kubernetes_monitors = jsondecode(file("${local.monitors_base_path}/infrastructure/kubernetes/monitors.json"))
+  # Lê e faz merge de todos os JSONs em uma única lista flat
+  all_monitors = flatten([
+    for f in local.monitor_files :
+    jsondecode(file("${path.module}/monitors/${f}"))
+  ])
 
-  # Application monitors
-  latency_monitors    = jsondecode(file("${local.monitors_base_path}/application/latency/monitors.json"))
-  error_rate_monitors = jsondecode(file("${local.monitors_base_path}/application/error_rate/monitors.json"))
-  traffic_monitors    = jsondecode(file("${local.monitors_base_path}/application/traffic/monitors.json"))
-
-  # Global tags applied to every monitor
   global_tags = [
     "env:${var.environment}",
     "managed_by:terraform",
@@ -49,52 +46,11 @@ locals {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Infrastructure monitors
+# Um único módulo cria todos os monitors descobertos
 # ─────────────────────────────────────────────────────────────────────────────
 
-module "cpu_monitors" {
+module "all_monitors" {
   source      = "./modules/datadog_monitor"
-  monitors    = local.cpu_monitors
-  global_tags = local.global_tags
-}
-
-module "memory_monitors" {
-  source      = "./modules/datadog_monitor"
-  monitors    = local.memory_monitors
-  global_tags = local.global_tags
-}
-
-module "disk_monitors" {
-  source      = "./modules/datadog_monitor"
-  monitors    = local.disk_monitors
-  global_tags = local.global_tags
-}
-
-module "kubernetes_monitors" {
-  source      = "./modules/datadog_monitor"
-  count       = var.enable_kubernetes_monitors ? 1 : 0
-  monitors    = local.kubernetes_monitors
-  global_tags = local.global_tags
-}
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Application monitors
-# ─────────────────────────────────────────────────────────────────────────────
-
-module "latency_monitors" {
-  source      = "./modules/datadog_monitor"
-  monitors    = local.latency_monitors
-  global_tags = local.global_tags
-}
-
-module "error_rate_monitors" {
-  source      = "./modules/datadog_monitor"
-  monitors    = local.error_rate_monitors
-  global_tags = local.global_tags
-}
-
-module "traffic_monitors" {
-  source      = "./modules/datadog_monitor"
-  monitors    = local.traffic_monitors
+  monitors    = local.all_monitors
   global_tags = local.global_tags
 }
