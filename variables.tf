@@ -17,19 +17,20 @@ variable "datadog_api_url" {
 }
 
 variable "environment" {
-  description = "Deployment environment (dev, staging, prod)"
+  description = "Deployment environment (development, release, prod)"
   type        = string
+  default     = "production"
 
   validation {
-    condition     = contains(["dev", "staging", "prod"], var.environment)
-    error_message = "environment must be one of: dev, staging, prod."
+    condition     = contains(["development", "release", "production"], var.environment)
+    error_message = "environment must be one of: development, release, prod."
   }
 }
 
 variable "repo_name" {
   description = "Repository name for the managed_by tag (e.g. org/repo)"
   type        = string
-  default     = "your-org/datadog-monitors-iac"
+  default     = "kaiqui/datadog-monitors-iac"
 }
 
 variable "enable_kubernetes_monitors" {
